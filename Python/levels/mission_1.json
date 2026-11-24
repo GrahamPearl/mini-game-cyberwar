@@ -1,0 +1,24 @@
+{
+  "id": 1,
+  "title": "First Handshake",
+  "briefing": "Welcome, operator. Reach the objective server at the end of this local network.\nTry: help, ping 192.168.1.1, nmap 192.168.1.1, run ssh_crack.exe 192.168.1.1, connect 192.168.1.1",
+  "time_limit": 420,
+  "next": "levels/mission_2.json",
+  "start_credits": 300,
+  "start_trace": 0,
+  "trace_passive_rate": 0.0,
+  "view": [-12, 28, 40, 62],
+  "allowed_commands": ["help", "ping", "nmap", "run", "connect", "bridge", "cat", "notes", "ls", "shop", "buy", "clear", "scripts"],
+  "start_scripts": ["ssh_crack.exe"],
+  "origin": "origin",
+  "objective": "vault",
+  "dns": {},
+  "nodes": [
+    {"id": "origin",  "ip": "10.0.0.5",     "hostname": "kali-box",     "lon": -3.0, "lat": 51.5, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.0, "discovered": true, "state": "bridged", "files": {}},
+    {"id": "gate",    "ip": "192.168.1.1",  "hostname": "gateway",      "lon": 1.5,  "lat": 52.8, "ports": {"22": "SSH", "53": "DNS"}, "vuln_port": 22, "difficulty": 0.1, "discovered": true, "files": {"notes.txt": "Gateway admin reuses SSH creds. Next host: 192.168.1.45 (workstation)."}},
+    {"id": "ws",      "ip": "192.168.1.45", "hostname": "workstation",  "lon": 5.5,  "lat": 50.8, "ports": {"22": "SSH", "80": "HTTP"}, "vuln_port": 22, "difficulty": 0.15, "discovered": false, "files": {"notes.txt": "File server lives at 192.168.1.99. Port 22 is open there too."}},
+    {"id": "vault",   "ip": "192.168.1.99", "hostname": "fileserver",   "lon": 9.8,  "lat": 53.6, "ports": {"22": "SSH", "443": "HTTPS"}, "vuln_port": 22, "difficulty": 0.2, "discovered": false, "files": {"flag.txt": "MISSION DATA: you made it. Well done."}}
+  ],
+  "bridges": [["origin", "gate"], ["gate", "ws"], ["ws", "vault"]],
+  "agents": []
+}

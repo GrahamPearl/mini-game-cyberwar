@@ -1,0 +1,29 @@
+{
+  "id": 3,
+  "title": "Routing Through Fire",
+  "briefing": "Target: the Hong Kong core router at 202.40.0.9 - no direct route exists.\nUse traceroute 202.40.0.9 to map the hops across Europe and Asia, then bridge them one by one.\nWARNING: the Trace Timer is live (passive trace creeps up). run proxy_bounce.sh to cut it. See 'shop'.",
+  "time_limit": 360,
+  "next": "levels/mission_4.json",
+  "start_credits": 350,
+  "start_trace": 5,
+  "trace_passive_rate": 0.2,
+  "view": [-12, 125, 10, 62],
+  "allowed_commands": ["help", "ping", "nmap", "traceroute", "nslookup", "run", "connect", "bridge", "cat", "notes", "ls", "shop", "buy", "clear", "scripts"],
+  "start_scripts": ["ssh_crack.exe"],
+  "origin": "origin",
+  "objective": "hkg",
+  "dns": {"core.hk.megacorp.net": "202.40.0.9"},
+  "nodes": [
+    {"id": "origin", "ip": "10.0.0.5",     "hostname": "kali-box",   "lon": -0.1, "lat": 51.5, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.0, "discovered": true, "state": "bridged", "files": {}},
+    {"id": "fra",    "ip": "185.10.1.1",   "hostname": "fra-gw",     "lon": 8.7,  "lat": 50.1, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.1, "discovered": true, "loot": 40, "files": {"notes.txt": "Core router: 202.40.0.9 (Hong Kong). Don't guess the hops - traceroute it from here."}},
+    {"id": "par",    "ip": "185.10.9.1",   "hostname": "par-decoy",  "lon": 2.3,  "lat": 48.9, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.2, "discovered": false, "files": {"notes.txt": "Dead end."}},
+    {"id": "vie",    "ip": "185.10.2.1",   "hostname": "vie-web",    "lon": 16.4, "lat": 48.2, "ports": {"80": "HTTP", "443": "HTTPS"}, "vuln_port": 80, "difficulty": 0.15, "discovered": false, "loot": 60, "files": {}},
+    {"id": "ist",    "ip": "193.20.1.1",   "hostname": "ist-rtr",    "lon": 29.0, "lat": 41.0, "ports": {"22": "SSH", "53": "DNS"}, "vuln_port": 22, "difficulty": 0.2, "discovered": false, "loot": 60, "files": {}},
+    {"id": "mos",    "ip": "193.20.9.1",   "hostname": "mos-decoy",  "lon": 37.6, "lat": 55.8, "ports": {"80": "HTTP"}, "vuln_port": 80, "difficulty": 0.25, "discovered": false, "files": {}},
+    {"id": "dub",    "ip": "195.30.1.1",   "hostname": "dxb-rtr",    "lon": 55.3, "lat": 25.2, "ports": {"443": "HTTPS"}, "vuln_port": 443, "difficulty": 0.25, "discovered": false, "loot": 80, "files": {}},
+    {"id": "mum",    "ip": "203.50.1.1",   "hostname": "bom-rtr",    "lon": 72.8, "lat": 19.1, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.25, "discovered": false, "loot": 80, "files": {}},
+    {"id": "hkg",    "ip": "202.40.0.9",   "hostname": "hk-core",    "lon": 114.2,"lat": 22.3, "ports": {"22": "SSH", "443": "HTTPS"}, "vuln_port": 22, "difficulty": 0.3, "discovered": false, "files": {"flag.txt": "HK CORE: bridge complete."}}
+  ],
+  "bridges": [["origin", "fra"], ["fra", "par"], ["fra", "vie"], ["vie", "ist"], ["ist", "mos"], ["ist", "dub"], ["dub", "mum"], ["mum", "hkg"]],
+  "agents": []
+}

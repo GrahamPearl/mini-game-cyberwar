@@ -1,0 +1,27 @@
+{
+  "id": 4,
+  "title": "Active Countermeasures",
+  "briefing": "A SysAdmin agent (red) patrols the network and will SEVER any bridge it sits on for 5s.\nSupport daemons (blue) trim your trace and ping hidden hosts. Resolve vault.megacorp.internal, then traceroute it.\nTip: nmap shows agents on a node. run ice_breaker.exe <ip> stuns one. The firewall node needs zero_day_payload.bin or luck. Use loot to fund the shop.",
+  "time_limit": 540,
+  "next": "",
+  "start_credits": 450,
+  "start_trace": 0,
+  "trace_passive_rate": 0.1,
+  "view": [-3, 22, 46, 55],
+  "allowed_commands": ["help", "ping", "nmap", "traceroute", "nslookup", "run", "connect", "bridge", "cat", "notes", "ls", "shop", "buy", "clear", "scripts"],
+  "start_scripts": ["ssh_crack.exe"],
+  "origin": "origin",
+  "objective": "vault",
+  "dns": {"vault.megacorp.internal": "172.16.9.50"},
+  "nodes": [
+    {"id": "origin", "ip": "10.0.0.5",     "hostname": "kali-box",  "lon": -0.1, "lat": 51.5, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.0, "discovered": true, "state": "bridged", "files": {}},
+    {"id": "edge",   "ip": "172.16.0.1",   "hostname": "ams-edge",  "lon": 4.9,  "lat": 52.4, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.1, "discovered": true, "loot": 60, "files": {"notes.txt": "Admin patrol runs hourly. Vault: vault.megacorp.internal."}},
+    {"id": "web",    "ip": "172.16.1.20",  "hostname": "ber-web",   "lon": 13.4, "lat": 52.5, "ports": {"80": "HTTP", "443": "HTTPS"}, "vuln_port": 80, "difficulty": 0.15, "discovered": false, "loot": 80, "files": {}},
+    {"id": "backup", "ip": "172.16.3.9",   "hostname": "par-backup","lon": 2.3,  "lat": 48.9, "ports": {"22": "SSH"}, "vuln_port": 22, "difficulty": 0.15, "discovered": false, "loot": 120, "files": {}},
+    {"id": "hub",    "ip": "172.16.2.5",   "hostname": "prg-hub",   "lon": 14.4, "lat": 50.1, "ports": {"22": "SSH", "80": "HTTP"}, "vuln_port": 22, "difficulty": 0.2, "discovered": false, "loot": 60, "files": {}},
+    {"id": "fw",     "ip": "172.16.5.1",   "hostname": "vie-fw",    "lon": 16.4, "lat": 48.2, "ports": {"443": "HTTPS"}, "vuln_port": 443, "difficulty": 0.55, "discovered": false, "files": {}},
+    {"id": "vault",  "ip": "172.16.9.50",  "hostname": "vault",     "lon": 19.0, "lat": 47.5, "ports": {"22": "SSH", "443": "HTTPS"}, "vuln_port": 22, "difficulty": 0.25, "discovered": false, "files": {"flag.txt": "VAULT OPEN."}}
+  ],
+  "bridges": [["origin", "edge"], ["edge", "web"], ["edge", "backup"], ["web", "hub"], ["backup", "hub"], ["hub", "fw"], ["fw", "vault"]],
+  "agents": [{"kind": "enemy", "node": "hub", "speed": 1.0}, {"kind": "support", "node": "origin", "speed": 1.0}]
+}
