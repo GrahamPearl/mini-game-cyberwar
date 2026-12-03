@@ -1,0 +1,66 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CyberWar Level Editor</title>
+<style>
+:root{--bg:#070b14;--ln:#113847;--g:#00ff66;--b:#00ccff;--a:#ffb020;--t:#c8d6e5;--d:#6b7c93}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:13px Consolas,monospace;height:100vh;display:flex}
+canvas{flex:1;min-width:0;height:100%;cursor:crosshair}#p{width:380px;overflow:auto;padding:10px;border-left:2px solid var(--b)}
+input,textarea,select,button{background:#0d1b2a;color:var(--t);border:1px solid var(--b);padding:3px 6px;font:inherit;width:100%;margin:2px 0}button{cursor:pointer;width:auto}button.on{background:var(--b);color:#000}
+h3{color:var(--a);margin:12px 0 2px}label{color:var(--d)}.row{display:flex;gap:6px}.row>*{flex:1}#msg{white-space:pre-wrap}.bad{color:#ff4d6d}.ok{color:var(--g)}
+</style></head><body><canvas id="c"></canvas><div id="p">
+<b style="color:var(--a)">CYBERWAR LEVEL EDITOR</b> <a href="cyberwar.html" style="color:var(--b)">game</a>
+<p class="d">Tools: pick one, then click the map. <b>Add</b> a host, <b>Bridge</b> click two hosts (again to remove), <b>Move</b> drag, <b>Delete</b>. The host named origin is your start.</p>
+<div id="tools"></div>
+<h3>Selected host</h3><div id="f">
+<label>IP</label><input id="ip"><label>Hostname</label><input id="h"><label>Ports (22:SSH,80:HTTP)</label><input id="ports">
+<div class="row"><div><label>Difficulty 0-0.6</label><input id="d" type="number" step=".05"></div><div><label>Loot $CR</label><input id="loot" type="number"></div></div>
+<label><input id="disc" type="checkbox" style="width:auto"> visible at start</label>
+<label>Files (one per line: name=text)</label><textarea id="files" rows="4"></textarea></div>
+<div class="row"><button id="obj">Set as objective</button><button id="en">+ SysAdmin here</button><button id="su">+ daemon here</button></div>
+<h3>Level</h3><div class="row"><div><label>ID (use 100+)</label><input id="id" type="number" value="100"></div><div><label>Time (s)</label><input id="time" type="number" value="420"></div></div>
+<label>Title</label><input id="t" value="My Level"><label>Briefing</label><textarea id="b" rows="3">Reach the objective.</textarea>
+<div class="row"><div><label>Credits</label><input id="cr" type="number" value="300"></div><div><label>Start trace</label><input id="tr" type="number" value="0"></div><div><label>Passive trace/s</label><input id="pr" type="number" step=".05" value="0"></div></div>
+<label>Map view lon0,lon1,lat0,lat1</label><input id="view" value="-12,28,40,62">
+<label>Allowed commands</label><input id="cmds" value="help ping nmap run connect bridge cat notes ls shop buy clear scripts explain hint nslookup traceroute ipconfig ssh arp decrypt">
+<label>DNS records (domain=ip per line)</label><textarea id="dns" rows="3"></textarea>
+<label>Stale DNS cache (domain=wrong-ip, teaches flushdns)</label><textarea id="cache" rows="2"></textarea>
+<label>Quick-check question</label><input id="qq" value="Which port does SSH normally use?"><input id="qo" value="21,22,80"><div class="row"><label>Correct option number (1 = first)</label><input id="qc" type="number" value="2"></div>
+<h3>File</h3><div class="row"><button id="val">Validate</button><button id="exp">Export JSON</button></div><label>Import level JSON</label><input type="file" id="imp" accept=".json">
+<div id="msg"></div></div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),cx=cv.getContext('2d');
+let S={nodes:[{id:'origin',ip:'10.0.0.5',h:'kali-box',lon:-4,lat:51,ports:{22:'SSH'},d:0,files:{},disc:1,st:'bridged',sc:0,loot:0}],br:[],ag:[],obj:'',sel:'origin',tool:'sel',pend:null,cnt:1},drag=null;
+const V=()=>$('#view').value.split(',').map(Number),P=n=>{const[a,b,c,d]=V();return[40+(n.lon-a)/(b-a)*(cv.width-80),cv.height-40-(n.lat-c)/(d-c)*(cv.height-80)]},U=(x,y)=>{const[a,b,c,d]=V();return[+(a+(x-40)/(cv.width-80)*(b-a)).toFixed(1),+(c+(cv.height-40-y-0)/(cv.height-80)*(d-c)).toFixed(1)]};
+const N=id=>S.nodes.find(n=>n.id==id),hit=(x,y)=>S.nodes.find(n=>{const p=P(n);return Math.hypot(p[0]-x,p[1]-y)<15});
+$('#tools').innerHTML=[['sel','Move'],['add','Add'],['br','Bridge'],['del','Delete']].map(t=>`<button data-t="${t[0]}" class="${t[0]=='sel'?'on':''}">${t[1]}</button>`).join(' ');
+$('#tools').onclick=e=>{if(!e.target.dataset.t)return;S.tool=e.target.dataset.t;S.pend=null;document.querySelectorAll('#tools button').forEach(b=>b.classList.toggle('on',b==e.target))};
+cv.onmousedown=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,h=hit(x,y);
+ if(S.tool=='add'&&!h){const[lon,lat]=U(x,y),id='n'+(++S.cnt);S.nodes.push({id,ip:`10.0.${S.cnt}.1`,h:'host'+S.cnt,lon,lat,ports:{22:'SSH'},d:.15,files:{},disc:0,st:'locked',sc:0,loot:0});S.sel=id;fill()}
+ else if(S.tool=='sel'&&h){S.sel=h.id;drag=h;fill()}
+ else if(S.tool=='br'&&h){if(!S.pend)S.pend=h.id;else if(S.pend!=h.id){const i=S.br.findIndex(b=>b.includes(S.pend)&&b.includes(h.id));i>=0?S.br.splice(i,1):S.br.push([S.pend,h.id]);S.pend=null}}
+ else if(S.tool=='del'&&h&&h.id!='origin'){S.nodes=S.nodes.filter(n=>n!=h);S.br=S.br.filter(b=>!b.includes(h.id));S.ag=S.ag.filter(a=>a.node!=h.id);if(S.obj==h.id)S.obj='';S.sel='origin';fill()}draw()};
+cv.onmousemove=e=>{if(!drag)return;const r=cv.getBoundingClientRect();[drag.lon,drag.lat]=U(e.clientX-r.left,e.clientY-r.top);draw()};onmouseup=()=>drag=null;
+function fill(){const n=N(S.sel);if(!n)return;$('#ip').value=n.ip;$('#h').value=n.h;$('#ports').value=Object.entries(n.ports).map(p=>p.join(':')).join(',');$('#d').value=n.d;$('#loot').value=n.loot;$('#disc').checked=!!n.disc;$('#files').value=Object.entries(n.files).map(f=>f.join('=')).join('\n')}
+$('#f').oninput=()=>{const n=N(S.sel);n.ip=$('#ip').value.trim();n.h=$('#h').value.trim();n.ports={};$('#ports').value.split(',').forEach(s=>{const[p,v]=s.split(':');if(+p)n.ports[+p]=(v||'TCP').trim()});n.d=+$('#d').value;n.loot=+$('#loot').value;n.disc=n.id=='origin'?1:+$('#disc').checked;
+ n.files={};$('#files').value.split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)n.files[l.slice(0,i).trim()]=l.slice(i+1)});draw()};
+$('#obj').onclick=()=>{if(S.sel!='origin'){S.obj=S.sel;draw()}};
+$('#en').onclick=()=>{S.ag.push({kind:'enemy',node:S.sel,speed:1});draw()};$('#su').onclick=()=>{S.ag.push({kind:'support',node:S.sel,speed:1});draw()};
+function draw(){cv.width=cv.clientWidth;cv.height=cv.clientHeight;cx.strokeStyle='#0d1b2a';const[a,b,c,d]=V();
+ for(let o=Math.floor(a/5)*5;o<=b;o+=5){const x=P({lon:o,lat:c})[0];cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,cv.height);cx.stroke()}for(let o=Math.floor(c/5)*5;o<=d;o+=5){const y=P({lon:a,lat:o})[1];cx.beginPath();cx.moveTo(0,y);cx.lineTo(cv.width,y);cx.stroke()}
+ cx.strokeStyle='#1e6a80';cx.lineWidth=2;S.br.forEach(([p,q])=>{const A=P(N(p)),B=P(N(q));cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke()});cx.textAlign='center';
+ S.nodes.forEach(n=>{const[x,y]=P(n);cx.fillStyle=n.id=='origin'?'#00ff66':n.id==S.obj?'#ff2a55':n.disc?'#ffb020':'#4b5d78';cx.beginPath();cx.arc(x,y,9,0,7);cx.fill();if(n.id==S.sel||n.id==S.pend){cx.strokeStyle='#0cf';cx.beginPath();cx.arc(x,y,14,0,7);cx.stroke()}
+  cx.fillStyle='#c8d6e5';cx.font='10px monospace';cx.fillText(n.ip,x,y-18);cx.fillStyle='#6b7c93';cx.fillText(n.h+(n.id==S.obj?' [OBJECTIVE]':''),x,y+24)});
+ S.ag.forEach(g=>{const[x,y]=P(N(g.node));cx.fillStyle=g.kind=='enemy'?'#f03':'#0cf';cx.fillText(g.kind=='enemy'?'SYSADMIN':'daemon',x+26,y)})}
+const kv=t=>Object.fromEntries(t.split('\n').map(l=>l.split('=').map(s=>s.trim())).filter(x=>x[0]&&x[1]));
+const build=()=>{const o=$('#qo').value.split(',').map(s=>s.trim());return{id:+$('#id').value,t:$('#t').value,b:$('#b').value,time:+$('#time').value,cr:+$('#cr').value,tr:+$('#tr').value,pr:+$('#pr').value,view:V(),cmds:$('#cmds').value.trim(),dns:kv($('#dns').value),cache:kv($('#cache').value),obj:S.obj,nodes:S.nodes,br:S.br,ag:S.ag,q:[$('#qq').value,o,Math.max(0,Math.min(o.length-1,+$('#qc').value-1))]}};
+function check(){const l=build(),e=[],ips=new Set(),adj=id=>l.br.filter(b=>b.includes(id)).map(b=>b[0]==id?b[1]:b[0]);
+ if(!l.obj)e.push('No objective set.');l.nodes.forEach(n=>{if(!/^(\d{1,3}\.){3}\d{1,3}$/.test(n.ip))e.push(`${n.h}: bad IP ${n.ip}`);if(ips.has(n.ip))e.push(`Duplicate IP ${n.ip}`);ips.add(n.ip);if(n.id!='origin'&&!Object.keys(n.ports).length)e.push(`${n.h}: no open ports (cannot be exploited)`)});
+ const s=new Set(['origin']),q=['origin'];while(q.length)for(const x of adj(q.shift()))if(!s.has(x)){s.add(x);q.push(x)}
+ l.nodes.forEach(n=>{if(!s.has(n.id))e.push(`${n.h} (${n.ip}) is not connected to the origin`)});if(l.obj&&!s.has(l.obj))e.push('Objective is unreachable from origin.');
+ for(const[d,ip]of Object.entries(l.dns))if(!l.nodes.some(n=>n.ip==ip))e.push(`DNS ${d} points to unknown IP ${ip}`);
+ if(!l.nodes.some(n=>n!=N('origin')&&n.disc))e.push('Tip: make at least one host visible at start.');return e}
+$('#val').onclick=()=>{const e=check();$('#msg').innerHTML=e.length?e.map(x=>`<div class=bad>- ${x}</div>`).join(''):'<div class=ok>Level looks valid.</div>'};
+$('#exp').onclick=()=>{const e=check().filter(x=>!x.startsWith('Tip'));if(e.length&&!confirm('Problems found:\n'+e.join('\n')+'\nExport anyway?'))return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(build(),null,1)],{type:'application/json'}));a.download=`cyberwar_level_${$('#id').value}.json`;a.click()};
+$('#imp').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());S.nodes=j.nodes;S.br=j.br;S.ag=j.ag||[];S.obj=j.obj;S.sel='origin';S.cnt=S.nodes.length;
+ const set=(k,v)=>$('#'+k).value=v;set('id',j.id);set('t',j.t);set('b',j.b);set('time',j.time);set('cr',j.cr);set('tr',j.tr);set('pr',j.pr);set('view',j.view);set('cmds',j.cmds);
+ const f=o=>Object.entries(o||{}).map(x=>x.join('=')).join('\n');set('dns',f(j.dns));set('cache',f(j.cache));if(j.q){set('qq',j.q[0]);set('qo',j.q[1].join(','));set('qc',j.q[2]+1)}fill();draw()}catch(x){alert('Not a valid level file')}e.target.value=''};
+onresize=draw;fill();draw();
+</script></body></html>

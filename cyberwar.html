@@ -1,0 +1,251 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CyberWar - Network Training</title>
+<style>
+:root{--bg:#070b14;--ln:#113847;--g:#00ff66;--r:#ff2a55;--b:#00ccff;--a:#ffb020;--t:#c8d6e5;--d:#6b7c93}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:13px Consolas,"DejaVu Sans Mono",monospace;height:100vh;display:flex;flex-direction:column}
+nav{display:flex;gap:6px;padding:6px;border-bottom:1px solid var(--ln);align-items:center;flex-wrap:wrap}
+button,input,select{background:#0d1b2a;color:var(--t);border:1px solid var(--b);padding:4px 10px;font:inherit}button{cursor:pointer}button.on{background:var(--b);color:#000}
+section{flex:1;min-height:0;display:none}section.show{display:flex}
+#play{position:relative}#map{flex:1;min-width:0;height:100%}#term{width:32%;min-width:300px;display:flex;flex-direction:column;border-left:2px solid var(--b);background:#05080e}
+#out{flex:1;overflow:auto;padding:8px;white-space:pre-wrap;word-break:break-word}#in{border:0;border-top:1px solid var(--ln);color:var(--g);padding:10px;width:100%;outline:0}
+.o{color:var(--g)}.e{color:#ff4d6d}.a{color:var(--a)}.s{color:var(--b)}.d{color:var(--d)}
+#hud{position:absolute;left:10px;top:10px;background:#070b14d9;border:1px solid var(--ln);padding:8px 12px;line-height:1.6;pointer-events:none}
+#qb{position:absolute;left:10px;bottom:10px;display:flex;gap:6px}
+.ov{position:absolute;inset:0;background:#070b14ee;display:none;align-items:center;justify-content:center;z-index:5}.ov.show{display:flex}
+.box{background:#0a1220;border:1px solid var(--b);padding:20px;max-width:520px}.box button{display:block;width:100%;margin:6px 0;text-align:left}
+#learn,#hub{overflow:auto;padding:16px 24px;display:none}#learn.show,#hub.show{display:block}
+h2{color:var(--a);margin:18px 0 4px}h3{color:var(--b);margin:14px 0 2px}a{color:var(--b)}p{max-width:900px;line-height:1.5;margin:4px 0}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid var(--ln);padding:4px 8px;text-align:left}th{color:var(--a)}
+code{color:var(--g)}
+</style></head><body>
+<nav><button class="on" data-v="play">Play</button><button data-v="learn">Learn</button><button data-v="hub">Teacher Hub</button>
+<span id="who" class="d"></span><select id="ms"></select><button id="sv">Save progress file</button><label class="d">Custom level <input type="file" id="lv" accept=".json"></label><a href="editor.html" target="_blank" style="color:var(--b)">Level editor</a></nav>
+<section id="play" class="show"><canvas id="map"></canvas><div id="hud"></div>
+<div id="qb"></div><div id="term"><div id="out"></div><input id="in" autocomplete="off" spellcheck="false" placeholder="type a command, e.g. help"></div>
+<div class="ov show" id="login"><div class="box"><b class="a">CYBERWAR // operator login</b><p>Your name and class are saved in your progress file for your teacher.</p>
+<p><input id="nm" placeholder="Name"> <input id="cl" placeholder="Class"></p><button id="go">Start</button></div></div>
+<div class="ov" id="quiz"><div class="box" id="qbx"></div></div></section>
+<section id="learn"></section>
+<section id="hub"><div style="width:100%"><h2 style="margin-top:0">Teacher Hub (offline)</h2>
+<p>Students click <b>Save progress file</b> and hand in the .json (shared folder / USB / LAN drive). Load all files here. Nothing leaves this machine. Note: this is a classroom aid, not secure assessment.</p>
+<p><input type="file" id="fl" accept=".json" multiple> <button id="lb">Load saved on this browser</button> <button id="ej">Export class JSON</button> <button id="ec">Export CSV</button> <button id="cx">Clear hub</button></p><div id="ht"></div></div></section>
+<script>
+const $=s=>document.querySelector(s),out=$('#out');
+const L=(t,c)=>{const d=document.createElement('div');d.textContent=t;if(c)d.className=c;out.appendChild(d);out.scrollTop=1e9};
+const enc=(s,k)=>s.replace(/[a-z]/gi,c=>{const b=c<'a'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+k)%26+b)});
+const nd=(id,ip,h,lon,lat,ports,d,o={})=>({id,ip,h,lon,lat,ports,d,files:{},disc:0,st:'locked',sc:0,loot:0,...o});
+const org=lon=>nd('origin','10.0.0.5','kali-box',lon,51.5,{22:'SSH'},0,{disc:1,st:'bridged'});
+const BASE='help ping nmap run connect bridge cat notes ls shop buy clear scripts explain hint';
+const M=[
+{id:1,t:'First Handshake',b:'Reach the file server at the end of this local network.\nTry: help, ping 192.168.1.1, nmap 192.168.1.1, run ssh_crack.exe 192.168.1.1, connect 192.168.1.1\nStuck? type hint (costs 50 points). Type explain nmap to learn what a command does.',time:420,cr:300,tr:0,pr:0,view:[-12,28,40,62],cmds:BASE,dns:{},obj:'vault',
+nodes:[org(-3),nd('gate','192.168.1.1','gateway',1.5,52.8,{22:'SSH',53:'DNS'},.1,{disc:1,files:{'notes.txt':'Gateway admin reuses SSH creds. Next host: 192.168.1.45 (workstation).'}}),
+nd('ws','192.168.1.45','workstation',5.5,50.8,{22:'SSH',80:'HTTP'},.15,{files:{'notes.txt':'File server lives at 192.168.1.99. Port 22 is open there too.'}}),
+nd('vault','192.168.1.99','fileserver',9.8,53.6,{22:'SSH',443:'HTTPS'},.2,{files:{'flag.txt':'MISSION DATA: you made it.'}})],
+br:[['origin','gate'],['gate','ws'],['ws','vault']],ag:[],q:['Which port does SSH normally use?',['21','22','80'],1]},
+{id:2,t:'DNS Shadows',b:'MegaCorp hides its vault on an unlisted subnet. Nothing links to it by IP, only by name.\nRoot a host, read its notes (cat notes.txt), then resolve names with nslookup <domain>.\nWeb servers listen on 80/443 - ssh_crack.exe will not work there. Check shop. Found a .enc file? Try decrypt <file> <shift>. Answers from a stale DNS cache can be wrong: ipconfig /flushdns, then ask again. ssh <ip> opens an encrypted session.',time:480,cr:200,tr:0,pr:0,view:[-12,28,40,62],cmds:BASE+' nslookup decrypt ipconfig ssh exit arp',cache:{'vault.megacorp.internal':'10.20.9.51'},obj:'vault',
+dns:{'vault.megacorp.internal':'10.20.9.50','mail.megacorp.internal':'10.20.1.25','www.megacorp.internal':'10.20.1.20'},
+nodes:[org(-4),nd('gate','10.20.1.1','edge-gw',2,49.5,{22:'SSH',53:'DNS'},.1,{disc:1,files:{'notes.txt':'Edge router. Public web server is www.megacorp.internal - resolve it with nslookup.'}}),
+nd('web','10.20.1.20','www',8,51.5,{80:'HTTP',443:'HTTPS'},.15,{files:{'notes.txt':'TODO: migrate backups to vault.megacorp.internal. Reach the DB jump host through subnet 10.20.2.0/24 first. Admin keeps secrets in creds.enc (Caesar cipher, shift 3).','creds.enc':enc('Bonus: db-jump host is at 10.20.2.7',3)}}),
+nd('mail','10.20.1.25','mail',4.5,53.8,{22:'SSH',25:'SMTP'},.3,{files:{'notes.txt':'Just spam filters here. Nothing useful - decoy.'}}),
+nd('db','10.20.2.7','db-jump',13.5,52.5,{22:'SSH',3306:'MySQL'},.2,{files:{'notes.txt':'Vault sits on its own subnet, 10.20.9.0/24. Only the DNS record knows the exact host.'}}),
+nd('vault','10.20.9.50','vault',19,50,{22:'SSH',443:'HTTPS'},.25,{files:{'flag.txt':'MEGACORP BACKUPS: access granted.'}})],
+br:[['origin','gate'],['gate','web'],['gate','mail'],['web','db'],['db','vault']],ag:[],q:['What does nslookup do?',['Scans open ports','Turns a domain name into an IP address','Encrypts a file'],1]},
+{id:3,t:'Routing Through Fire',b:'Target: the Hong Kong core router at 202.40.0.9 - no direct route exists.\nUse traceroute 202.40.0.9 to map the hops, then bridge them one by one.\nWARNING: the Trace Timer is live. run proxy_bounce.sh to cut it (see shop).',time:360,cr:350,tr:5,pr:.2,view:[-12,125,10,62],cmds:BASE+' nslookup decrypt traceroute ipconfig ssh exit arp',obj:'hkg',dns:{'core.hk.megacorp.net':'202.40.0.9'},
+nodes:[org(-.1),nd('fra','185.10.1.1','fra-gw',8.7,50.1,{22:'SSH'},.1,{disc:1,loot:40,files:{'notes.txt':'Core router: 202.40.0.9 (Hong Kong). Do not guess the hops - traceroute it from here.'}}),
+nd('par','185.10.9.1','par-decoy',2.3,48.9,{22:'SSH'},.2,{files:{'notes.txt':'Dead end.'}}),nd('vie','185.10.2.1','vie-web',16.4,48.2,{80:'HTTP',443:'HTTPS'},.15,{loot:60}),
+nd('ist','193.20.1.1','ist-rtr',29,41,{22:'SSH',53:'DNS'},.2,{loot:60}),nd('mos','193.20.9.1','mos-decoy',37.6,55.8,{80:'HTTP'},.25),
+nd('dub','195.30.1.1','dxb-rtr',55.3,25.2,{443:'HTTPS'},.25,{loot:80}),nd('mum','203.50.1.1','bom-rtr',72.8,19.1,{22:'SSH'},.25,{loot:80}),
+nd('hkg','202.40.0.9','hk-core',114.2,22.3,{22:'SSH',443:'HTTPS'},.3,{files:{'flag.txt':'HK CORE: bridge complete.'}})],
+br:[['origin','fra'],['fra','par'],['fra','vie'],['vie','ist'],['ist','mos'],['ist','dub'],['dub','mum'],['mum','hkg']],ag:[],q:['What does traceroute show?',['The routers (hops) a packet passes through','Which files are encrypted','Your password'],0]},
+{id:4,t:'Active Countermeasures',b:'A SysAdmin agent (red) patrols and will SEVER any bridge it sits on for 5s. Support daemons (blue) trim your trace.\nResolve vault.megacorp.internal, then traceroute it. nmap shows agents on a node. run ice_breaker.exe <ip> stuns one.\nThe firewall node needs zero_day_payload.bin or luck. Use loot to fund the shop.',time:540,cr:450,tr:0,pr:.1,view:[-3,22,46,55],cmds:BASE+' nslookup decrypt traceroute ipconfig ssh exit arp',obj:'vault',dns:{'vault.megacorp.internal':'172.16.9.50'},
+nodes:[org(-.1),nd('edge','172.16.0.1','ams-edge',4.9,52.4,{22:'SSH'},.1,{disc:1,loot:60,files:{'notes.txt':'Admin patrol runs hourly. Vault: vault.megacorp.internal.'}}),
+nd('web','172.16.1.20','ber-web',13.4,52.5,{80:'HTTP',443:'HTTPS'},.15,{loot:80}),nd('backup','172.16.3.9','par-backup',2.3,48.9,{22:'SSH'},.15,{loot:120}),
+nd('hub','172.16.2.5','prg-hub',14.4,50.1,{22:'SSH',80:'HTTP'},.2,{loot:60}),nd('fw','172.16.5.1','vie-fw',16.4,48.2,{443:'HTTPS'},.55),
+nd('vault','172.16.9.50','vault',19,47.5,{22:'SSH',443:'HTTPS'},.25,{files:{'flag.txt':'VAULT OPEN.'}})],
+br:[['origin','edge'],['edge','web'],['edge','backup'],['web','hub'],['backup','hub'],['hub','fw'],['fw','vault']],
+ag:[{kind:'enemy',node:'hub',speed:1},{kind:'support',node:'origin',speed:1}],q:['What does a firewall do?',['Speeds up downloads','Filters network traffic using rules','Stores passwords in plain text'],1]}];
+M.push({id:5,t:'Lock It Down',b:'DEFENDER MISSION: you are the sysadmin and an intruder is already inside (trace = their progress). Secure the insecure files before it reaches 100%.\nLinux server: ls -l shows modes. Use chmod 600 <file> or chmod o-rwx <file>. Windows server: Get-Acl <file>, then icacls <file> /remove Everyone.\nRules: private keys and backups = owner only; configs = nothing for others (world). Never 777.',time:300,cr:0,tr:0,pr:.25,view:[-3,22,46,55],cmds:BASE+' ssh exit chmod icacls Get-Acl',obj:'srv',dns:{},
+nodes:[org(-.1),nd('srv','172.16.0.10','lnx-srv',4.9,52.4,{22:'SSH'},0,{disc:1,sc:1,st:'bridged',files:{'id_rsa':'-----SIMULATED PRIVATE KEY-----','db_backup.sql':'INSERT INTO users ...','app.conf':'db_pass=hunter2','notes.txt':'Readme'},perm:{'id_rsa':'644','db_backup.sql':'777','app.conf':'666','notes.txt':'644'}}),
+nd('win','172.16.0.20','win-fs',13.4,52.5,{445:'SMB'},0,{disc:1,sc:1,st:'bridged',files:{'payroll.xlsx':'(simulated spreadsheet)','hr_share':'(folder)'},acl:{'payroll.xlsx':['Everyone:(R)','Admins:(F)'],'hr_share':['Everyone:(M)','Admins:(F)']}})],
+br:[['origin','srv'],['origin','win']],ag:[],hard:[{n:'srv',f:'id_rsa',t:'l',g:0},{n:'srv',f:'db_backup.sql',t:'l',g:0},{n:'srv',f:'app.conf',t:'l',g:4},{n:'win',f:'payroll.xlsx',t:'w'},{n:'win',f:'hr_share',t:'w'}],q:['Which chmod mode gives only the owner read and write?',['777','600','644'],1]});
+M.forEach(m=>{if(!m.dns)m.dns={}});
+
+const CAT={'ssh_crack.exe':['x',0,'Exploit port 22 (SSH)',22,4,6,2],'sql_inject.py':['x',120,'Exploit port 80/443 (web)',80,5,9,2],'zero_day_payload.bin':['x',300,'Any port, very loud',-1,6,25,2],'proxy_bounce.sh':['d',100,'Trace -15%',0,2,0,8],'ice_breaker.exe':['d',140,'Stun a SysAdmin for 10s',0,2,0,6]};
+const UP={cpu:[200,'+35% script speed'],ram:[250,'+1 parallel thread'],nic:[180,'-15% trace gain'],miner:[300,'+2 CR/s per bridged node']};
+const W='https://en.wikipedia.org/wiki/';
+const LEARN=[
+['ping','ping <ip>','Sends a small echo request and waits for a reply. It proves a host is reachable and measures latency (delay in ms). A firewall may block replies, so silence does not always mean "offline".',[['IP address','IP_address'],['Ping','Ping_(networking_utility)']]],
+['nmap','nmap <ip | a.b.c.0/24>','A port scanner. It asks a host which ports are open, and each open port reveals a service (22=SSH, 80=HTTP, 443=HTTPS, 53=DNS). Attackers and defenders both start here. A /24 sweep checks all 254 addresses in a subnet (a.b.c.1 to a.b.c.254).',[['Nmap','Nmap'],['Port scanner','Port_scanner'],['Port','Port_(computer_networking)'],['Subnet','Subnetwork'],['CIDR notation','Classless_Inter-Domain_Routing']]],
+['traceroute','traceroute <ip>','Lists each router (hop) a packet crosses to reach a destination, using the TTL (time-to-live) field. It maps the path across the Internet, so you know which links to chain.',[['Traceroute','Traceroute'],['Router','Router_(computing)'],['Hop','Hop_(networking)']]],
+['nslookup','nslookup <domain>','Asks the Domain Name System (DNS) to turn a human-readable name into an IP address, like a phone book. Hosts without public links can still be found by name.',[['DNS','Domain_Name_System'],['nslookup','Nslookup']]],
+['run','run <script> <ip>','Runs an exploit script against an open port. ssh_crack.exe models attacking SSH by guessing or reusing weak credentials (brute force). sql_inject.py models SQL injection on web servers (ports 80/443): unsafe input is treated as database commands. zero_day_payload.bin models an exploit for a flaw nobody has patched yet. Success is a dice roll: harder hosts and firewalls lower your odds, and failures raise the trace. Real defence: strong unique passwords, key-based login, input validation, patching.',[['SSH','Secure_Shell'],['Brute-force attack','Brute-force_attack'],['SQL injection','SQL_injection'],['Zero-day','Zero-day_vulnerability'],['HTTPS','HTTPS'],['Superuser (root)','Superuser']]],
+['connect','connect <ip>','Once you have root (full control) of a host you bridge to it: it becomes part of your chain. Each hop hides you further from your origin and unlocks neighbours. Chains must be unbroken, like a real pivot through compromised machines.',[['Network topology','Network_topology']]],
+['cat','cat / notes / ls','Reading files on machines you control. Admins leave notes, configs and credentials lying around: that is called information leakage. Always read what you find.',[['Command line','Command-line_interface']]],
+['decrypt','decrypt <file> <shift>','Encryption scrambles data so only someone with the key can read it; decrypting reverses it. A Caesar cipher shifts every letter along the alphabet by a fixed number (the key). It is easy to crack because there are only 25 keys, so try them all. Modern encryption (AES, TLS) has astronomically more keys.',[['Encryption','Encryption'],['Caesar cipher','Caesar_cipher']]],
+['trace','Trace %','The defenders tracking you. Intrusion detection systems log suspicious activity, and every exploit is noisy. proxy_bounce.sh models routing through a proxy to hide your origin.',[['Intrusion detection','Intrusion_detection_system'],['Proxy server','Proxy_server']]],
+['firewall','Firewalls and agents','A firewall filters traffic by rules (e.g. only allow port 443), which is why the hardened node is difficult. The SysAdmin agent represents a human defender who finds and cuts compromised links.',[['Firewall','Firewall_(computing)']]],
+['ssh','ssh <ip> / exit','SSH (Secure Shell) opens an encrypted remote terminal on port 22. On first connection you check the server key fingerprint, which protects you from an impostor. After that you log in with a password or, better, a key pair: the private key stays secret on your machine (permissions 600) and the public key sits on the server. Use SSH instead of Telnet, which sends everything in clear text.',[['Secure Shell','Secure_Shell'],['Public-key cryptography','Public-key_cryptography'],['Telnet','Telnet']]],
+['ipconfig','ipconfig, /flushdns, /displaydns','Shows your IP address, subnet mask and default gateway. A host needs all three: an address, a mask (which part is the network, /24 = 255.255.255.0) and a gateway (the router used to leave the subnet). DHCP hands these out automatically; static addresses are typed in by hand. Linux equivalents: ip addr, ip route. DNS caching: resolvers remember answers to be fast, but records go stale when a server moves or an answer is forged (DNS spoofing). Refresh by flushing the cache: Windows ipconfig /flushdns, Linux resolvectl flush-caches, macOS sudo dscacheutil -flushcache. Also check the hosts file for overrides.',[['ipconfig','Ipconfig'],['DHCP','Dynamic_Host_Configuration_Protocol'],['Default gateway','Default_gateway'],['DNS spoofing','DNS_spoofing']]],
+['arp','arp -a','ARP maps IP addresses to MAC (hardware) addresses on the local network. A switch learns which MAC is on which port and forwards frames only inside one VLAN. Forged ARP replies (ARP spoofing) are a classic local attack.',[['ARP','Address_Resolution_Protocol'],['MAC address','MAC_address'],['ARP spoofing','ARP_spoofing']]],
+['vlan','VLANs and device roles','nmap shows a device role and VLAN. SWITCH: joins hosts on the same network using MAC addresses (layer 2). VLAN: splits one switch into separate logical networks (e.g. 10 staff, 20 servers, 30 guests) so broadcasts and intruders cannot see everything; traffic between VLANs must pass a router or layer-3 switch where a firewall can filter it. ROUTER: forwards packets between different IP networks using routing tables (layer 3). FIREWALL: allows or blocks traffic by rule (address, port, direction). BRIDGE: joins two segments into one network, and in this game each link of your chain. Here the VLAN is the subnet (third number of the IP, so 10.20.9.x is VLAN 9).',[['VLAN','VLAN'],['Network switch','Network_switch'],['Router','Router_(computing)'],['Network bridge','Network_bridge'],['OSI model','OSI_model']]],
+['chmod','chmod <mode> <file>, ls -l','Linux permissions are read (4), write (2) and execute (1) for owner, group and others. 644 = owner read/write, everyone else read; 600 = owner only (required for SSH private keys); 640 = group may read. Never use 777. Symbolic form: chmod o-rwx file removes all access for others; chown changes the owner. Principle of least privilege: grant only the access that is needed.',[['chmod','Chmod'],['File-system permissions','File-system_permissions'],['Principle of least privilege','Principle_of_least_privilege']]],
+['icacls','icacls / Get-Acl (PowerShell)','Windows uses access control lists (ACLs) on NTFS. View: icacls file, or Get-Acl file | Format-List. Remove a group: icacls file /remove Everyone. Grant: icacls file /grant Admins:F (F=full, M=modify, R=read). Stop inheriting from the parent folder: icacls file /inheritance:r. Pure PowerShell: $acl = Get-Acl file; $rule = New-Object System.Security.AccessControl.FileSystemAccessRule("Everyone","Read","Deny"); $acl.AddAccessRule($rule); Set-Acl file $acl. In the game, Get-Acl and icacls <file> /remove Everyone are simulated (type Get-Acl exactly).',[['Access-control list','Access-control_list'],['icacls','Icacls'],['PowerShell','PowerShell']]]];
+const ETHICS='Everything here is a simulation. Using these techniques on real systems without written permission is illegal (e.g. the UK Computer Misuse Act 1990). Ethical hackers (white hats) are paid, with permission, to find weaknesses so they can be fixed.';
+
+let G,rec,K='',nameS='';const rnd=n=>Math.random()*n|0;
+const ipn=x=>Object.values(G.nodes).find(n=>n.ip==x);
+const nb=id=>G.m.br.filter(b=>b.includes(id)).map(b=>b[0]==id?b[1]:b[0]);
+const conn=()=>{const s=new Set(['origin']),q=['origin'];while(q.length)for(const x of nb(q.shift()))if(!s.has(x)&&G.nodes[x].st=='bridged'){s.add(x);q.push(x)}return s};
+const reach=n=>{const c=conn();return nb(n.id).some(o=>c.has(o))};
+const path=(a,b)=>{const p={[a]:null},q=[a];while(q.length){const c=q.shift();if(c==b)break;for(const x of nb(c))if(!(x in p)){p[x]=c;q.push(x)}}if(!(b in p))return[];const r=[];for(let c=b;c;c=p[c])r.push(c);return r.reverse()};
+const mask=()=>Math.min(.6,.15*G.rig.nic),addT=a=>{G.trace=Math.min(100,G.trace+a*(1-mask()))};
+const bridged=()=>Object.values(G.nodes).filter(n=>n.st=='bridged'),agentAt=id=>G.ag.find(a=>a.kind=='enemy'&&!a.dest&&a.node==id);
+const readable=()=>Object.values(G.nodes).filter(n=>n.st!='locked');
+const role=n=>/gw/.test(n.h)?'router/gateway':/rtr|core/.test(n.h)?'router':/fw/.test(n.h)?'firewall':/hub|jump/.test(n.h)?'switch (L2/L3)':'host',vlan=n=>n.ip.split('.')[2];
+const rwx=p=>[...p].map(d=>(d&4?'r':'-')+(d&2?'w':'-')+(d&1?'x':'-')).join(''),prompt=()=>`root@${G.sess?G.nodes[G.sess].h:'kali'}:~# `;
+const ok1=h=>{const n=G.nodes[h.n];if(h.t=='l'){const p=(n.perm[h.f]||'644').padStart(3,'0');return +p[2]==0&&+p[1]<=h.g}return!(n.acl[h.f]||[]).some(x=>x.startsWith('Everyone'))},hardOK=()=>G.m.hard.every(ok1);
+function job(label,base,done){if(G.jobs.length>=G.rig.ram){L(`[!] No free threads (${G.rig.ram} max). Wait or buy ram.`,'e');return false}
+ const dur=base/(1+.35*(G.rig.cpu-1));G.jobs.push({label,dur,el:0,done});L(`[*] Started: ${label} (${dur.toFixed(1)}s)`,'d');return true}
+function start(i){const m=JSON.parse(JSON.stringify(M[i]));
+ G={i,m,nodes:Object.fromEntries(m.nodes.map(n=>[n.id,n])),time:m.time,trace:m.tr,cr:m.cr,rig:{cpu:1,ram:1,nic:0,miner:0},sc:new Set(['ssh_crack.exe']),cd:{},jobs:[],st:'play',acc:0,fails:0,hints:0,dec:0,cache:{...(m.cache||{})},sess:'',
+ ag:m.ag.map(a=>({dest:'',t:0,dwell:0,stun:0,timer:0,...a}))};
+ rec.m[m.id]??={att:0,done:0,best:0,bt:null,quiz:0,hints:0,fails:0};rec.m[m.id].att++;save();
+ out.innerHTML='';L(`=== MISSION ${m.id}: ${m.t} ===`,'a');m.b.split('\n').forEach(x=>L(x));$('#quiz').classList.remove('show');$('#ms').value=i;qbar()}
+function sever(n){n.st='locked';addT(5);L(`[!] SysAdmin severed the bridge to ${n.ip}! Trace +5%`,'e');const c=conn();
+ for(const o of Object.values(G.nodes))if(o.st=='bridged'&&!c.has(o.id)){o.st='rooted';L(`[!] Chain broken: ${o.ip} orphaned (re-bridge it)`,'a')}}
+function agents(dt){for(const a of G.ag){if(a.stun>0){a.stun-=dt;continue}
+ if(a.dest){a.t+=dt*a.speed/4;if(a.t>=1){a.node=a.dest;a.dest='';a.t=0;a.dwell=0;const n=G.nodes[a.node];if(a.kind=='enemy'&&n.st=='bridged'&&n.id!='origin')L(`[!] ALERT: SysAdmin on ${n.ip} - bridge severed in 5s! (run ice_breaker.exe ${n.ip})`,'e')}continue}
+ a.dwell+=dt;const n=G.nodes[a.node];
+ if(a.kind=='enemy'){if(n.st=='bridged'&&n.id!='origin'){if(a.dwell>=5){a.dwell=0;sever(n)}continue}if(a.dwell<1.5)continue;
+  let o=nb(a.node).filter(x=>x!='origin');if(!o.length)o=nb(a.node);const p=o.filter(x=>G.nodes[x].st=='bridged'),pool=p.length?p:o;a.dest=pool[rnd(pool.length)];a.t=0;a.dwell=0}
+ else{a.timer+=dt;if(a.timer>=10){a.timer=0;G.trace=Math.max(0,G.trace-4);L('[SUPPORT] daemon injected a trace-reduction packet (-4%)','s');
+   for(const x of nb(a.node)){const m=G.nodes[x];if(!m.disc){m.disc=1;L('[SUPPORT] daemon auto-pinged '+m.ip,'s');break}}}
+  if(a.dwell>=6){a.dwell=0;const o=nb(a.node).filter(x=>G.nodes[x].st=='bridged');if(o.length){a.dest=o[rnd(o.length)];a.t=0}}}}}
+function upd(dt){if(!G||G.st!='play')return;G.time-=dt;G.trace=Math.min(100,G.trace+G.m.pr*dt*(1-mask()));
+ for(const k in G.cd){G.cd[k]-=dt;if(G.cd[k]<=0)delete G.cd[k]}
+ if(G.rig.miner){G.acc+=dt*2*G.rig.miner*bridged().length;const w=Math.floor(G.acc);G.cr+=w;G.acc-=w}
+ for(const j of [...G.jobs]){j.el+=dt;if(j.el>=j.dur){G.jobs.splice(G.jobs.indexOf(j),1);j.done()}}
+ agents(dt);
+ if(G.m.hard?hardOK():G.nodes[G.m.obj].st=='bridged')end(1,G.m.hard?'All files secured.':'Objective bridged.');else if(G.trace>=100)end(0,'Trace reached 100% - disconnected.');else if(G.time<=0)end(0,'Mission timer expired.')}
+
+/* ---- scoring & records ---- */
+function end(win,why){G.st=win?'won':'lost';const m=G.m,el=Math.round(m.time-Math.max(0,G.time)),r=rec.m[m.id];
+ let sc=0;if(win)sc=Math.max(0,1000+Math.floor(G.time)*2+Math.floor((100-G.trace)*3)-G.hints*50-G.fails*10+G.dec*50);
+ G.score=sc;r.hints+=G.hints;r.fails+=G.fails;
+ if(win){r.done=1;G.isBest=sc>r.best;if(G.isBest){r.best=sc;r.bt=el;r.tr=Math.round(G.trace)}}
+ rec.ev.push({m:m.id,ts:Date.now(),res:win?'won':'lost',time:el,score:sc,trace:Math.round(G.trace)});rec.ev=rec.ev.slice(-200);save();
+ L(win?`>>> MISSION COMPLETE. Score ${sc} (time ${el}s). <<<`:`>>> ${why} Press Enter to retry. <<<`,win?'o':'e');
+ if(win){const q=m.q,b=$('#qbx');b.innerHTML=`<b class="a">MISSION COMPLETE - score ${sc}</b><p class="d">Time ${el}s | trace ${Math.round(G.trace)}% | hints ${G.hints}</p><p><b>Quick check (+200):</b> ${q[0]}</p>`;
+  q[1].forEach((o,i)=>{const bt=document.createElement('button');bt.textContent=o;bt.onclick=()=>quizAns(i==q[2]);b.appendChild(bt)});$('#quiz').classList.add('show')}}
+function quizAns(ok){const r=rec.m[G.m.id],b=$('#qbx');if(ok){r.quiz=1;if(G.isBest)r.best+=200;}save();
+ const last=G.i==M.length-1;b.innerHTML=`<b class="${ok?'o':'e'}">${ok?'Correct! +200':'Not quite - type explain <command> to revise.'}</b><p>${last?'Course complete. Save your progress file for your teacher.':'Next mission unlocked.'}</p><button id="nx">${last?'Replay':'Next mission'} (or press Enter)</button><button id="sv2">Save progress file</button>`;
+ $('#nx').onclick=nextM;$('#sv2').onclick=dl}
+function nextM(){start(G.st=='won'&&G.i<M.length-1?G.i+1:G.i)}
+function save(){localStorage['cw_'+K]=JSON.stringify(rec);rec.upd=Date.now();$('#who').textContent=`${rec.student} (${rec.cls||'-'})`;
+ $('#ms').innerHTML=M.map((m,i)=>`<option value="${i}" ${i>maxOpen()?'disabled':''}>Mission ${m.id}: ${m.t}</option>`).join('');if(G)$('#ms').value=G.i}
+const maxOpen=()=>{let n=0;M.forEach((m,i)=>{if(rec.m[m.id]?.done)n=i+1});return Math.min(n,M.length-1)};
+function dl(){file(`cyberwar_${rec.cls||'class'}_${rec.student}.json`,JSON.stringify(rec,null,1))}
+function file(n,t,ty='application/json'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click()}
+
+/* ---- terminal ---- */
+const HELP={help:'list commands',ping:'ping <ip>',nmap:'nmap <ip|a.b.c.0/24>',traceroute:'traceroute <ip>',nslookup:'nslookup <domain>',cat:'cat <file>',ls:'list files',notes:'read all notes',decrypt:'decrypt <file> <shift>',connect:'connect <ip> (bridge)',bridge:'alias of connect',run:'run <script> [ip]',shop:'list scripts/upgrades',buy:'buy <item>',scripts:'owned scripts',clear:'clear',explain:'explain <command> - what it is and why',hint:'next-step hint (-50 pts)',ssh:'ssh <ip> encrypted remote session',exit:'leave ssh session',ipconfig:'ipconfig [/flushdns|/displaydns]',arp:'arp -a (IP to MAC, VLAN)',chmod:'chmod <644|o-rwx> <file>',icacls:'icacls <file> [/remove Everyone]','Get-Acl':'Get-Acl <file> (PowerShell)'};
+const allowed=()=>G.m.cmds.split(' ');
+const tg=a=>{if(!a[0]){L('Usage error: missing <ip>','e');return}const n=ipn(a[0]);if(!n){L(`${a[0]}: Request timed out (unknown host).`,'e');return}return n};
+function learn(t){for(const ip of t.match(/\d+\.\d+\.\d+\.\d+/g)||[]){const n=ipn(ip);if(n&&!n.disc){n.disc=1;L('[+] New host logged: '+ip,'o')}}}
+const C={
+help(){allowed().forEach(c=>L('  '+c.padEnd(11)+HELP[c],'s'))},clear(){out.innerHTML=''},
+scripts(){[...G.sc].forEach(n=>L(`  ${n.padEnd(22)}${CAT[n][2]}`,'s'))},
+ping(a){const n=tg(a);if(!n)return;if(!(n.disc||reach(n)))return L(`Request timed out. ${n.ip} not reachable from your bridgehead.`,'e');
+ n.disc=1;L(`Reply from ${n.ip}: time=${8+14*path('origin',n.id).length+rnd(10)}ms TTL=57 firewall=${n.d<.3?'OPEN':'FILTERED'}`,'o')},
+nmap(a){if(!a[0])return L('Usage: nmap <ip|a.b.c.0/24>','e');
+ if(a[0].includes('/')){const p=a[0].split('/')[0].split('.').slice(0,3).join('.')+'.',h=Object.values(G.nodes).filter(n=>n.ip.startsWith(p)&&reach(n));
+  return job('nmap sweep '+a[0],2.5,()=>{L('Nmap scan report for '+a[0],'a');if(!h.length)L('  0 hosts up (none reachable from bridgehead)','d');h.forEach(n=>{n.disc=1;L(`  host up: ${n.ip} (${n.h})`,'o')})})}
+ const n=tg(a);if(!n)return;if(!(reach(n)||n.st=='bridged'))return L(`nmap: ${n.ip} is not adjacent to any bridged node. Bridge closer first.`,'e');
+ job('nmap '+n.ip,2,()=>{n.disc=n.sc=1;L(`Nmap scan report for ${n.ip} (${n.h})`,'a');Object.entries(n.ports).forEach(([p,s])=>L(`  Port ${p}/tcp open  ${s}`,'o'));L(`  Device: ${role(n)}  VLAN ${vlan(n)} (${n.ip.split('.').slice(0,3).join('.')}.0/24)`,'d');if(agentAt(n.id))L('  !! SysAdmin process detected on this host','e')})},
+traceroute(a){const n=tg(a);if(!n)return;const ps=bridged().map(h=>path(h.id,n.id)).filter(p=>p.length);if(!ps.length)return L('traceroute: no route.','e');
+ const p=ps.sort((x,y)=>x.length-y.length)[0];job('traceroute '+n.ip,3,()=>{L(`traceroute to ${n.ip}, ${p.length-1} hops max`,'a');p.slice(1).forEach((id,i)=>{const x=G.nodes[id];x.disc=1;L(`  ${i+1}  ${x.ip.padEnd(15)} ${x.h.padEnd(14)} ${10*(i+1)+1+rnd(9)} ms`,'o')})})},
+nslookup(a){if(!a[0])return L('Usage: nslookup <domain>','e');const c=G.cache[a[0]],ip=c||G.m.dns[a[0]];if(!ip)return L(`** server can't find ${a[0]}: NXDOMAIN`,'e');G.cache[a[0]]=ip;const n=ipn(ip);if(n)n.disc=1;L(`Name: ${a[0]}  Address: ${ip}${c?'  (non-authoritative answer, from local cache)':''}`,'o');if(!n)L('That address is not on the map. The cached record may be stale: run ipconfig /flushdns, then nslookup again.','a')},
+ls(a){const l=a[0]=='-l';readable().forEach(n=>{const f=Object.keys(n.files);if(!f.length)return;if(!l)return L(`${n.ip}: ${f.join('  ')}`,'s');L(`${n.ip} (${n.h}):`,'a');f.forEach(x=>L(n.acl?.[x]?`  ${x}   ACL: ${n.acl[x].join(', ')}`:`  -${rwx(n.perm?.[x]||'644')} ${n.perm?.[x]||'644'} root ${x}`,'s'))})},
+cat(a){if(!a[0])return L('Usage: cat <file>','e');const h=readable().filter(n=>a[0] in n.files);if(!h.length)return L(`cat: ${a[0]}: no such file on rooted nodes`,'e');h.forEach(n=>{L(`--- ${n.ip}:${a[0]} ---`,'a');L(n.files[a[0]]);learn(n.files[a[0]])})},
+notes(){let f=0;readable().forEach(n=>Object.entries(n.files).forEach(([k,t])=>{if(k.startsWith('notes')){L(`--- ${n.ip}:${k} ---`,'a');L(t);learn(t);f=1}}));if(!f)L('No notes intercepted yet. Root a node first.','d')},
+decrypt(a){const h=readable().find(n=>a[0] in n.files);if(!a[1]||!h)return L('Usage: decrypt <file> <shift 1-25> (file must be on a rooted node)','e');
+ const k=parseInt(a[1]);if(!(k>0&&k<26))return L('Shift must be 1-25.','e');const t=enc(h.files[a[0]],26-k);L(`--- decrypted with shift ${k} ---`,'a');L(t);
+ if(/[A-Za-z]{3}/.test(t)&&/Bonus|host|ip|next/i.test(t)&&k==3){if(!G.dec){G.dec=1;L('[+] Correct key! +50 bonus points.','o')}learn(t)}else L('(looks like gibberish - wrong key? Caesar has only 25 keys.)','d')},
+connect(a){const n=tg(a);if(!n)return;if(n.st=='bridged')return L('Already bridged.','d');if(n.st!='rooted')return L(`connect: no root access on ${n.ip}. Run an exploit first.`,'e');
+ if(!reach(n))return L('connect: no bridged neighbour - chain would be broken.','e');
+ job('bridge '+n.ip,1.5,()=>{n.st='bridged';L(`[+] Bridge established to ${n.ip} (${n.h}).`,'o');if(n.loot){G.cr+=n.loot;L(`[+] Looted $${n.loot} CR from ${n.h}`,'a');n.loot=0}})},
+run(a){if(!a[0])return L('Usage: run <script> [ip]','e');const nm=a[0];if(!G.sc.has(nm))return L(`${nm}: not owned. Try 'shop'.`,'e');const s=CAT[nm];
+ if(G.cd[nm])return L(`${nm} cooling down (${G.cd[nm].toFixed(1)}s)`,'e');
+ if(nm=='proxy_bounce.sh'){if(job(nm,s[4],()=>{G.trace=Math.max(0,G.trace-15);L('[+] Proxy bounce active: trace -15%','s')}))G.cd[nm]=s[6];return}
+ const n=tg(a.slice(1));if(!n)return;
+ if(nm=='ice_breaker.exe'){if(!agentAt(n.id))return L('No enemy SysAdmin on that node.','d');if(job(nm,s[4],()=>{const g=agentAt(n.id);if(g){g.stun=10;g.dwell=0;L(`[+] SysAdmin on ${n.ip} stunned for 10s`,'s')}else L('[-] ice_breaker: target already left the node.','e')}))G.cd[nm]=s[6];return}
+ if(!reach(n))return L(`${n.ip} is not adjacent to a bridged node.`,'e');if(!n.sc)return L(`Run 'nmap ${n.ip}' first to learn its open ports.`,'e');
+ const ok=s[3]==-1||(s[3]==80?[80,443]:[s[3]]).some(p=>p in n.ports);if(!ok)return L(`${nm}: target port not open on ${n.ip}. Check nmap output.`,'e');
+ if(n.st!='locked')return L('Already rooted.','d');
+ job(`${nm} -> ${n.ip}`,s[4],()=>{const zd=Math.random()<.05,ch=Math.min(.95,.85-n.d+.05*(G.rig.cpu-1)+(s[3]==-1?.4:0)),ok=zd||Math.random()<ch;addT(s[5]*(ok?1:1.5));
+  if(ok){if(n.st=='locked')n.st='rooted';L(`[+] ${nm} succeeded on ${n.ip}${zd?' (ZERO-DAY BONUS!)':''}. Root shell. Use: connect ${n.ip}`,'o')}else{G.fails++;L(`[-] ${nm} failed on ${n.ip}. Trace +${Math.round(s[5]*1.5*(1-mask()))}%. Run it again.`,'e')}});G.cd[nm]=s[6]},
+ssh(a){const n=tg(a);if(!n)return;if(n.st!='bridged')return L(`ssh: connect to host ${n.ip} port 22: no route - bridge it first`,'e');if(!(22 in n.ports))return L(`ssh: connect to host ${n.ip} port 22: Connection refused (no SSH service)`,'e');
+ L(`The authenticity of host '${n.ip}' cannot be established. ED25519 fingerprint SHA256:${btoa(n.ip+n.h).slice(0,22)}`,'d');L('Host key added to known_hosts. Encrypted session open (type exit to leave).','o');G.sess=n.id},
+exit(){if(!G.sess)return L('Not in an SSH session.','d');L('Connection closed.','d');G.sess=''},
+ipconfig(a){const f=(a[0]||'').toLowerCase();if(f=='/flushdns'){G.cache={};return L('Successfully flushed the DNS Resolver Cache.','o')}
+ if(f=='/displaydns'){const k=Object.entries(G.cache);return k.length?k.forEach(([d,i])=>L(`  ${d} -> ${i}`,'s')):L('  (cache empty)','d')}
+ const g=G.nodes[nb('origin')[0]];L('Ethernet adapter eth0:','a');L('  IPv4 Address . . : 10.0.0.5');L('  Subnet Mask . . .: 255.255.255.0 (/24)');L(`  Default Gateway .: ${g?g.ip:'-'}`);L('  Options: /flushdns  /displaydns','d')},
+arp(){L('ARP table (Layer 2: IP -> MAC)','a');L('  IP address       MAC address         VLAN','d');const c=conn();Object.values(G.nodes).filter(n=>n.disc&&n.id!='origin'&&nb(n.id).some(o=>c.has(o))).forEach(n=>L(`  ${n.ip.padEnd(16)} ${n.ip.split('.').map(x=>(+x).toString(16).padStart(2,0)).join(':')}:a1:${n.h.length.toString(16).padStart(2,0)}  ${vlan(n)}`,'o'))},
+chmod(a){const[m,f]=a;if(!m||!f)return L('Usage: chmod <644|o-rwx> <file>','e');const n=readable().find(x=>f in x.files&&x.perm);if(!n)return L(`chmod: cannot access '${f}': no such file on a Linux host`,'e');let p=(n.perm[f]||'644').split('').map(Number);
+ if(/^[0-7]{3}$/.test(m))p=m.split('').map(Number);else{const x=m.match(/^([ugoa]+)([+-])([rwx]+)$/);if(!x)return L('chmod: invalid mode (use 600 or o-rwx)','e');const bit=[...x[3]].reduce((s,c)=>s|{r:4,w:2,x:1}[c],0);[...x[1]].forEach(w=>(w=='a'?[0,1,2]:['ugo'.indexOf(w)]).forEach(i=>p[i]=x[2]=='+'?p[i]|bit:p[i]&~bit))}
+ n.perm[f]=p.join('');L(`mode of '${f}' is now ${n.perm[f]} (${rwx(n.perm[f])})`,'o');if(G.m.hard&&hardOK()===false&&+n.perm[f][2]>0)L('Others can still access this file.','a')},
+icacls(a){const f=a[0],n=readable().find(x=>f in x.files&&x.acl);if(!f||!n)return L('icacls: file not found on a Windows (NTFS) host. Usage: icacls <file> [/remove Everyone]','e');
+ if(a[1]=='/remove'){const w=(a[2]||'').toLowerCase(),b=n.acl[f].length;n.acl[f]=n.acl[f].filter(x=>!x.toLowerCase().startsWith(w+':'));const ok=b>n.acl[f].length;return L(ok?`Successfully processed 1 files: removed ${a[2]}`:`No entry for ${a[2]}`,ok?'o':'d')}
+ L(f,'a');n.acl[f].forEach(x=>L('   '+x,'s'))},
+shop(){L(`-- BLACK MARKET (you have $${G.cr} CR) --`,'a');for(const[n,s]of Object.entries(CAT))L(`  ${n.padEnd(22)}${(G.sc.has(n)?'OWNED':'$'+s[1]).padStart(6)}  ${s[2]}`,'s');for(const[n,u]of Object.entries(UP))L(`  ${n.padEnd(22)}${('$'+u[0]).padStart(6)}  ${u[1]}`,'s')},
+buy(a){const it=a[0];if(!it)return L('Usage: buy <item>','e');let p;if(CAT[it]){if(G.sc.has(it))return L('Already owned.','d');p=CAT[it][1]}else if(UP[it])p=UP[it][0];else return L('buy: unknown item '+it,'e');
+ if(G.cr<p)return L(`Insufficient funds ($${p} needed).`,'e');G.cr-=p;CAT[it]?G.sc.add(it):G.rig[it]++;L(`[+] Purchased ${it} for $${p}.`,'o')},
+explain(a){const e=LEARN.find(x=>x[0]==(a[0]||'').toLowerCase()||x[1].startsWith(a[0]||'#'));if(!e)return L('explain <'+LEARN.map(x=>x[0]).join('|')+'>','s');L(e[1]+': '+e[2],'s');L('Read more: '+e[3].map(l=>W+l[1]).join('  '),'d')},
+hint(){if(G.m.hard){G.hints++;L('[hint -50 pts] Still insecure: '+G.m.hard.filter(h=>!ok1(h)).map(h=>h.f).join(', ')+'. Linux: others get no access (chmod o-rwx). Windows: remove Everyone.','a');return}const p=path('origin',G.m.obj),n=p.map(id=>G.nodes[id]).find(x=>x.st!='bridged');if(!n)return;G.hints++;L('[hint -50 pts]','a');
+ if(!n.disc)L('The next host is hidden. Use cat notes.txt / notes, nslookup, traceroute or an nmap /24 sweep to discover it.');
+ else if(n.st=='locked'&&!n.sc)L(`Scan it first: nmap ${n.ip}`);else if(n.st=='locked')L(`Match a script to its open ports ${Object.keys(n.ports)}: run <script> ${n.ip}`);else L(`You have root. Bridge it: connect ${n.ip}`)}};C.bridge=C.connect;C['Get-Acl']=a=>{const n=readable().find(x=>a[0] in x.files&&x.acl);if(!n)return L('Get-Acl: cannot find path (needs a Windows NTFS file)','e');L('Path: '+a[0],'a');n.acl[a[0]].forEach(x=>L('  Access: '+x,'s'))};
+const hist=[];let hi=0;
+$('#in').onkeydown=e=>{const i=e.target;
+ if(e.key=='Enter'){const l=i.value.trim();i.value='';if(!l){if(G.st!='play')nextM();return}hist.push(l);hi=hist.length;L(prompt()+l);
+  const[c,...a]=l.split(/\s+/);if(!allowed().includes(c))return L(`${c}: command not found (not available this mission)`,'e');if(G.st!='play')return L('Session ended. Press Enter on an empty prompt.','d');C[c](a)}
+ else if(e.key=='ArrowUp'){hi=Math.max(0,hi-1);i.value=hist[hi]||'';e.preventDefault()}else if(e.key=='ArrowDown'){hi=Math.min(hist.length,hi+1);i.value=hist[hi]||''}
+ else if(e.key=='Tab'){e.preventDefault();const p=i.value.split(' '),l=p.pop(),o=p.length?Object.values(G.nodes).filter(n=>n.disc).map(n=>n.ip).concat([...G.sc]):allowed();const m=o.filter(x=>x.startsWith(l));if(m.length==1)i.value=[...p,m[0]].join(' ')+' ';else if(m.length)L(m.join('  '),'d')}};
+function qbar(){$('#qb').innerHTML='';['ping','nmap','traceroute','run','connect','shop','hint'].filter(c=>allowed().includes(c)).forEach(c=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{const i=$('#in');i.value=c=='shop'||c=='hint'?c:c+' ';i.focus();if(c=='shop'||c=='hint')i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))};$('#qb').appendChild(b)})}
+
+/* ---- map ---- */
+const cv=$('#map'),cx=cv.getContext('2d'),COL={bridged:'#00ff66',rooted:'#ffb020',locked:'#1e293b'};let T=0;
+function draw(dt){T+=dt;if(!G)return;const w=cv.width=cv.clientWidth,h=cv.height=cv.clientHeight,[l0,l1,a0,a1]=G.m.view,P=n=>[40+(n.lon-l0)/(l1-l0)*(w-80),h-40-(n.lat-a0)/(a1-a0)*(h-80)];
+ cx.strokeStyle='#0d1b2a';cx.lineWidth=1;for(let o=Math.floor(l0/5)*5;o<=l1;o+=5){const x=P({lon:o,lat:0})[0];cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,h);cx.stroke()}
+ for(let a=Math.floor(a0/5)*5;a<=a1;a+=5){const y=P({lon:0,lat:a})[1];cx.beginPath();cx.moveTo(0,y);cx.lineTo(w,y);cx.stroke()}
+ for(const[a,b]of G.m.br){const A=G.nodes[a],B=G.nodes[b];if(!A.disc||!B.disc)continue;const p=P(A),q=P(B),lv=A.st=='bridged'&&B.st=='bridged';cx.strokeStyle=lv?'#00ff66':'#1e293b';cx.lineWidth=lv?3:2;cx.beginPath();cx.moveTo(...p);cx.lineTo(...q);cx.stroke();
+  if(lv)for(let k=0;k<3;k++){const f=(T*.4+k/3)%1;cx.fillStyle='#0cf';cx.beginPath();cx.arc(p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f,3,0,7);cx.fill()}}
+ cx.textAlign='center';for(const n of Object.values(G.nodes)){if(!n.disc)continue;const[x,y]=P(n),ob=n.id==G.m.obj,c=n.st!='locked'?COL[n.st]:ob?'#ff2a55':'#4b5d78';
+  if(ob&&n.st!='bridged'){cx.strokeStyle='#ff2a55';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,16+6*Math.sin(T*4)**2,0,7);cx.stroke()}
+  cx.fillStyle=c;cx.beginPath();cx.arc(x,y,8,0,7);cx.fill();cx.strokeStyle=n.sc?'#c8d6e5':'#6b7c93';cx.lineWidth=1;cx.beginPath();cx.arc(x,y,11,0,7);cx.stroke();
+  cx.fillStyle=c=='#1e293b'?'#6b7c93':c;cx.font='10px monospace';cx.fillText(n.ip,x,y-24);cx.fillStyle='#6b7c93';cx.font='9px monospace';cx.fillText(n.h,x,y+22);if(n.sc&&n.st=='locked')cx.fillText(Object.keys(n.ports).join(','),x,y+34)}
+ for(const a of G.ag){const s=G.nodes[a.node],d=a.dest?G.nodes[a.dest]:s,p=P(s),q=P(d),x=p[0]+(q[0]-p[0])*a.t,y=p[1]+(q[1]-p[1])*a.t,en=a.kind=='enemy';cx.fillStyle=en?(a.stun>0?'#6b7c93':'#ff0033'):'#0cf';cx.beginPath();en?(cx.moveTo(x,y-10),cx.lineTo(x+10,y),cx.lineTo(x,y+10),cx.lineTo(x-10,y)):cx.arc(x,y,5,0,7);cx.fill();cx.font='9px monospace';cx.fillText(en?'SYSADMIN'+(a.stun>0?' (stunned)':''):'daemon',x,y-14)}
+ const m=Math.max(0,G.time)/60|0,s=Math.max(0,G.time)%60|0;$('#hud').innerHTML=`<b style="font-size:16px;color:${G.time<30?'#ff4d6d':''}">MISSION ${String(m).padStart(2,0)}:${String(s).padStart(2,0)}</b> <span class=a>$CR ${G.cr}</span><br>TRACE ${G.trace.toFixed(1)}% <span style="display:inline-block;width:120px;height:8px;border:1px solid #6b7c93"><i style="display:block;height:100%;width:${G.trace}%;background:${G.trace<40?'#0f6':G.trace<75?'#ffb020':'#f03'}"></i></span><br><span class=s>CPU x${(1+.35*(G.rig.cpu-1)).toFixed(2)} RAM ${G.jobs.length}/${G.rig.ram} MASK ${Math.round(mask()*100)}%</span>${G.jobs.slice(0,3).map(j=>`<br><span class=d>${j.label.slice(0,26)} ${Math.round(j.el/j.dur*100)}%</span>`).join('')}`}
+let lt=performance.now();(function f(t){const dt=Math.min(.1,(t-lt)/1000);lt=t;upd(dt);draw(dt);requestAnimationFrame(f)})(lt);
+
+/* ---- tabs, login, learn ---- */
+document.querySelectorAll('nav [data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav [data-v]').forEach(x=>x.classList.toggle('on',x==b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id==b.dataset.v))});
+$('#go').onclick=()=>{nameS=$('#nm').value.trim();if(!nameS)return;const c=$('#cl').value.trim();K=c+'_'+nameS;try{rec=JSON.parse(localStorage['cw_'+K])}catch(e){}
+ rec=rec||{v:1,student:nameS,cls:c,m:{},ev:[],upd:0};$('#login').classList.remove('show');save();start(maxOpen());$('#in').focus()};
+$('#lv').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!rec)return alert('Log in first');j.cmds??=BASE+' nslookup traceroute ipconfig ssh exit arp decrypt';j.q??=['Which port does SSH use?',['22','80','443'],0];j.dns??={};j.ag??=[];j.pr??=0;j.cache??={};M.push(j);save();start(M.length-1)}catch(x){alert('Not a valid level file')}e.target.value=''};
+$('#ms').onchange=e=>start(+e.target.value);$('#sv').onclick=()=>rec&&dl();
+$('#learn').innerHTML=`<h2 style="margin-top:0">What is this game about?</h2><p>You play a penetration tester ("white hat") working through simulated company networks. A real attack or audit is a chain: <b>discover</b> a host, <b>scan</b> it for open ports, <b>exploit</b> a weakness to gain root, then <b>pivot</b> (bridge) from it to the next host until you reach the target. The map shows hosts as nodes: grey = locked, amber = rooted, green = bridged. Defenders fight back with a trace (intrusion detection), firewalls and a human SysAdmin. You score for speed, low trace, few hints and failed exploits, plus a quick-check question per mission.</p>
+<h2>Skills by mission</h2><p>M1 ping, nmap, ports, SSH, pivoting | M2 DNS, subnets, web ports, decrypting a Caesar cipher | M3 traceroute, routers, trace and proxies | M4 firewalls, intrusion response, resource management | M5 you defend: file permissions with chmod, icacls and PowerShell.</p>
+<h2>Command guide</h2>`+LEARN.map(e=>`<h3>${e[1].replace(/</g,'&lt;')}</h3><p>${e[2].replace(/</g,'&lt;')}</p><p class="d">Wikipedia: ${e[3].map(l=>`<a target="_blank" rel="noopener" href="${W+l[1]}">${l[0]}</a>`).join(' | ')}</p>`).join('')+`<h2>Hacking, cracking and decrypting</h2><p>"Cracking" means defeating a protection (a password, a key). "Decrypting" means turning ciphertext back into plaintext, with the key (legitimate) or without it (cryptanalysis). In the game you do both in simplified form. Defenders use the same knowledge to harden systems: patching, strong keys, least privilege, firewalls and monitoring.</p><h2>Ethics and law</h2><p>${ETHICS}</p><p class="d">Links need the internet. Offline, the explanations above and <code>explain &lt;command&gt;</code> in the game are self-contained.</p>`;
+
+/* ---- teacher hub ---- */
+let HUB={};
+function addRecs(arr){arr.flat(9).forEach(r=>{if(r&&r.student&&r.m){const k=(r.cls||'')+'|'+r.student;if(!HUB[k]||(HUB[k].upd||0)<=(r.upd||0))HUB[k]=r}});hub()}
+const tot=r=>{const v=Object.entries(r.m);return{d:v.filter(x=>x[1].done).length,s:v.reduce((a,x)=>a+(x[1].best||0),0),t:v.reduce((a,x)=>a+(x[1].bt||0),0),a:v.reduce((a,x)=>a+x[1].att,0),q:v.reduce((a,x)=>a+x[1].quiz,0),h:v.reduce((a,x)=>a+x[1].hints,0)}};
+function hub(){const rs=Object.values(HUB).sort((a,b)=>(a.cls+a.student).localeCompare(b.cls+b.student));
+ $('#ht').innerHTML=rs.length?`<table><tr><th>Class</th><th>Student</th><th>Missions</th><th>Score</th><th>Best time (s)</th><th>Attempts</th><th>Quiz</th><th>Hints</th><th>Per mission (score / time)</th><th>Last active</th></tr>`+rs.map(r=>{const t=tot(r);return`<tr><td>${esc(r.cls)}</td><td>${esc(r.student)}</td><td>${t.d}/${M.length}</td><td>${t.s}</td><td>${t.t}</td><td>${t.a}</td><td>${t.q}/${M.length}</td><td>${t.h}</td><td>${M.map(m=>{const x=r.m[m.id];return`M${m.id} `+(x?.done?`${x.best} / ${x.bt}s`:x?'<span class=e>in progress</span>':'-')}).join(' | ')}</td><td>${r.upd?new Date(r.upd).toLocaleString():''}</td></tr>`}).join('')+`</table><p class="d">Class average score: ${Math.round(rs.reduce((a,r)=>a+tot(r).s,0)/rs.length)} | completed all: ${rs.filter(r=>tot(r).d==M.length).length}/${rs.length}</p>`:'<p class="d">No records loaded yet.</p>'}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('#fl').onchange=async e=>{for(const f of e.target.files){try{const j=JSON.parse(await f.text());addRecs(j.records||j)}catch(x){alert(f.name+': not a valid progress file')}}e.target.value=''};
+$('#lb').onclick=()=>addRecs(Object.keys(localStorage).filter(k=>k.startsWith('cw_')).map(k=>{try{return JSON.parse(localStorage[k])}catch(e){}}));
+$('#ej').onclick=()=>file('cyberwar_class.json',JSON.stringify({exported:new Date().toISOString(),records:Object.values(HUB)},null,1));
+$('#ec').onclick=()=>file('cyberwar_class.csv',['class,student,missions,score,best_time_s,attempts,quiz,hints'].concat(Object.values(HUB).map(r=>{const t=tot(r);return[r.cls,r.student,t.d,t.s,t.t,t.a,t.q,t.h].map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')})).join('\n'),'text/csv');
+$('#cx').onclick=()=>{HUB={};hub()};hub();
+</script></body></html>
